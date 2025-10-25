@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+<meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Calculadora Corredor (auto k) + Alas (% auto)</title>
+<style>
+  :root{--bg:#0b1020;--panel:#0f172a;--text:#e6edf3;--muted:#94a3b8;--border:#1f2937;--green:#22c55e;--red:#ef4444;--blue:#60a5fa}
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(120deg,#0b1020,#0b1424);color:#e6edf3;
+       font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Inter,Roboto,Helvetica,Arial}
+  .wrap{max-width:980px;margin:auto;padding:22px}
+  h1{margin:0 0 10px;font-size:24px}
+  .card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}
+  input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#0b1326;color:#e6edf3;font-size:14px}
+  .grid{display:grid;gap:10px}
+  .g-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media (max-width:980px){.g-3{grid-template-columns:1fr}.g-2{grid-template-columns:1fr}}
+  button{cursor:pointer;border:1px solid var(--border);background:#142036;color:#e5e7eb;padding:10px 14px;border-radius:12px;font-weight:600}
+  button.primary{background:linear-gradient(180deg,#1db36b,#159a56);border-color:#15803d;color:#062512}
+  button.alt{background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#1e40af}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .note{color:#94a3b8;font-size:12px;margin-top:6px}
+  .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+  .kpi{background:#0b1730;border:1px solid #1f2b45;border-radius:12px;padding:10px}
+  .kpi strong{display:block;font-size:16px}
+  .good{color:#22c55e} .bad{color:#ef4444}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:right;font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left}
+  .twocol{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media (max-width:980px){.twocol{grid-template-columns:1fr}}
+  .tag{display:inline-block;padding:4px 8px;border-radius:999px;background:#0b1730;border:1px solid #1f2b45;font-size:12px;color:#cbd5e1}
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <h1>Calculadora Corredor (auto k) + Alas (% auto)</h1>
+
+  <div class='card'>
+    <div class='grid g-2'>
+      <div>
+        <label>Total a invertir (T)</label>
+        <input id='T' type='number' value='20000'>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <div class='note'>La pérdida máxima (k) se calcula sola desde las cuotas del corredor.</div>
+      </div>
+    </div>
+
+    <div class='grid g-2' style='margin-top:8px'>
+      <div><label>Línea Over</label><input id='oL' type='number' value='231.5'></div>
+      <div><label>Cuota Over</label><input id='oO' type='number' value='2.15'></div>
+      <div><label>Línea Under</label><input id='uL' type='number' value='236.5'></div>
+      <div><label>Cuota Under</label><input id='uO' type='number' value='1.44'></div>
+    </div>
+
+    <div class='grid g-2' style='margin-top:8px'>
+      <div><label>Stake Over (sugerido)</label><input id='so' type='number' value='0' readonly></div>
+      <div><label>Stake Under (sugerido)</label><input id='su' type='number' value='0' readonly></div>
+    </div>
+
+    <div class='row' style='margin-top:10px'>
+      <button class='primary' onclick='calcular(false)'>Calcular (sin alas)</button>
+      <button class='alt' onclick='calcular(true)'>Calcular con alas</button>
+      <div class='note' id='kMsg' style='margin-left:8px'></div>
+    </div>
+  </div>
+
+  <div class='card'>
+    <div class='row' style='justify-content:space-between;align-items:center'>
+      <b>Alas (porcentaje total → stakes automáticos)</b>
+      <span class='tag' id='autoWingsTag'>Sugeridas desde el corredor</span>
+    </div>
+    <div class='grid g-3'>
+      <div>
+        <label>% TOTAL para alas (se reparte 50/50)</label>
+        <input id='wPctTotal' type='number' value='5'>
+      </div>
+      <div>
+        <label>Over ala – Línea</label>
+        <input id='woL' type='number' value='229.5'>
+      </div>
+      <div>
+        <label>Under ala – Línea</label>
+        <input id='wuL' type='number' value='238.5'>
+      </div>
+
+      <div>
+        <label>Cuota Over (ala)</label>
+        <input id='woO' type='number' value='1.95'>
+      </div>
+      <div>
+        <label>Cuota Under (ala)</label>
+        <input id='wuO' type='number' value='1.36'>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <button onclick='aplicarPorcentajeAlas()'>Aplicar % a stakes de alas</button>
+      </div>
+    </div>
+
+    <div class='grid g-2' style='margin-top:8px'>
+      <div><label>Stake Over (ala)</label><input id='swo' type='number' value='500' readonly></div>
+      <div><label>Stake Under (ala)</label><input id='swu' type='number' value='500' readonly></div>
+    </div>
+
+    <div class='row' style='margin-top:8px'>
+      <button onclick='autoWings()'>Recalcular líneas de alas automáticamente</button>
+      <div class='note'>Sugeridas: <b>Over ala = Over central − 2</b> y <b>Under ala = Under central + 2</b>. El % total se reparte 50/50 entre ambas alas.</div>
+    </div>
+  </div>
+
+  <div class='twocol'>
+    <div class='card'>
+      <b>Resultados SIN alas</b>
+      <div class='kpis'>
+        <div class='kpi'><span class='note'>Inversión total</span><strong id='kvT0'>$0</strong></div>
+        <div class='kpi'><span class='note'>Pérdida máxima</span><strong id='kvWorst0'>0%</strong></div>
+        <div class='kpi'><span class='note'>Ganancia en corredor</span><strong id='kvHit0'>$0</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>Zona</th><th>Quién gana</th><th>Bruto</th><th>Neto</th><th>ROI</th></tr></thead>
+        <tbody id='zones0'></tbody>
+      </table>
+    </div>
+
+    <div class='card'>
+      <b>Resultados CON alas</b>
+      <div class='kpis'>
+        <div class='kpi'><span class='note'>Inversión total</span><strong id='kvT1'>$0</strong></div>
+        <div class='kpi'><span class='note'>Pérdida máx. (extremos)</span><strong id='kvWorst1'>0%</strong></div>
+        <div class='kpi'><span class='note'>Ganancia en corredor</span><strong id='kvHit1'>$0</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>Zona</th><th>Quién gana</th><th>Bruto</th><th>Neto</th><th>ROI</th></tr></thead>
+        <tbody id='zones1'></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+function money(n){return new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n)}
+function pct(x){return (x*100).toFixed(1)+'%'}
+function val(id){return +document.getElementById(id).value||0}
+
+function kMinFromOdds(oO,uO){ return 1 - 1/(1/oO + 1/uO) }
+
+function stakesFromK(T,k,oO,uO){
+  const so=(T*(1-k))/oO;
+  const su=(T*(1-k))/uO;
+  return {so,su};
+}
+
+function payoff(total,vals,includeWings){
+  const {oL,uL,so,su,oO,uO}=vals;
+  const winsOver = total>oL;
+  const winsUnder = total<uL;
+  let invest=so+su, gross=0;
+  if(winsOver) gross += so*oO;
+  if(winsUnder) gross += su*uO;
+  let who = (winsOver&&winsUnder)?'Over + Under':(winsOver?'Over':'Under');
+
+  if(includeWings){
+    const {woL,woO,wuL,wuO,swo,swu}=vals;
+    const winWO = total>woL;
+    const winWU = total<wuL;
+    invest += (swo+swu);
+    if(winWO){ gross += swo*woO; who += (who? ' + Over ala':'Over ala'); }
+    if(winWU){ gross += swu*wuO; who += (who? ' + Under ala':'Under ala'); }
+  }
+  const net=gross-invest;
+  const roi= invest? net/invest:0;
+  return {gross,net,roi,who};
+}
+
+// ---- Wings helpers ----
+function computeWingStakesFromPercent(){
+  const T=val('T'); const pctTotal = val('wPctTotal');
+  const perWing = Math.max(0, (pctTotal/100) * T / 2);
+  return {swo: Math.round(perWing), swu: Math.round(perWing)};
+}
+function applyWingStakesToInputs(){
+  const s = computeWingStakesFromPercent();
+  document.getElementById('swo').value = s.swo;
+  document.getElementById('swu').value = s.swu;
+}
+function autoWings(){
+  const oL=val('oL'); const uL=val('uL');
+  document.getElementById('woL').value = (oL-2).toFixed(1);
+  document.getElementById('wuL').value = (uL+2).toFixed(1);
+  document.getElementById('woO').value = 1.95;
+  document.getElementById('wuO').value = 1.36;
+  applyWingStakesToInputs();
+  document.getElementById('autoWingsTag').textContent = 'Sugeridas automáticamente';
+}
+function aplicarPorcentajeAlas(){ applyWingStakesToInputs(); }
+
+// ---- Core calculate ----
+function calcular(includeWings){
+  const T=val('T'); const oL=val('oL'); const oO=val('oO'); const uL=val('uL'); const uO=val('uO');
+  if(!(T>0 && oO>1 && uO>1 && uL>oL)){
+    alert('Revisa los datos: T>0, cuotas >1 y Línea Under mayor que Línea Over.');
+    return;
+  }
+  // auto-k from odds
+  const k = kMinFromOdds(oO,uO);
+  const {so,su} = stakesFromK(T,k,oO,uO);
+  document.getElementById('so').value = Math.round(so);
+  document.getElementById('su').value = Math.round(su);
+  document.getElementById('kMsg').innerHTML = `Pérdida máxima calculada automáticamente: <b>${(k*100).toFixed(1)}%</b>`;
+
+  // always recompute wing stakes from % BEFORE computing results with wings
+  applyWingStakesToInputs();
+
+  const vals={oL,uL,so,su,oO,uO,
+              woL:val('woL'), woO:val('woO'), wuL:val('wuL'), wuO:val('wuO'),
+              swo:val('swo'), swu:val('swu')};
+
+  const lines = includeWings ? [vals.woL, vals.oL, vals.uL, vals.wuL].sort((a,b)=>a-b)
+                             : [vals.oL, vals.uL].sort((a,b)=>a-b);
+  const zonesEl = includeWings ? document.getElementById('zones1') : document.getElementById('zones0');
+  const kT = includeWings ? document.getElementById('kvT1') : document.getElementById('kvT0');
+  const kW = includeWings ? document.getElementById('kvWorst1') : document.getElementById('kvWorst0');
+  const kH = includeWings ? document.getElementById('kvHit1') : document.getElementById('kvHit0');
+
+  zonesEl.innerHTML='';
+  const invest = includeWings ? (vals.so+vals.su+vals.swo+vals.swu) : (vals.so+vals.su);
+  kT.textContent = money(invest);
+
+  const pts = includeWings
+    ? [lines[0]-1,(lines[0]+lines[1])/2,(lines[1]+lines[2])/2,(lines[2]+lines[3])/2,lines[3]+1]
+    : [lines[0]-1,(lines[0]+lines[1])/2,lines[1]+1];
+
+  const names = includeWings
+    ? [`≤ ${lines[0]-0.5}`, `${lines[0]}–${lines[1]}`, `${lines[1]}–${lines[2]} (corredor)`, `${lines[2]}–${lines[3]}`, `≥ ${lines[3]+0.5}`]
+    : [`≤ ${lines[0]-0.5}`, `${lines[0]}–${lines[1]} (corredor)`, `≥ ${lines[1]+0.5}`];
+
+  let worst=1;
+  pts.forEach((p,i)=>{
+    const r=payoff(p,vals,includeWings);
+    worst = Math.min(worst, r.roi);
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${names[i]}</td>
+                    <td>${r.who || '<span class="note">ninguna</span>'}</td>
+                    <td>${money(r.gross)}</td>
+                    <td class='${r.net>=0?'good':'bad'}'>${r.net>=0?'':'− '}${money(Math.abs(r.net))}</td>
+                    <td class='${r.net>=0?'good':'bad'}'>${pct(r.roi)}</td>`;
+    zonesEl.appendChild(tr);
+  });
+  kW.textContent = pct(worst);
+  const midPoint = (vals.oL+vals.uL)/2;
+  const mid = payoff(midPoint, vals, includeWings);
+  kH.textContent = (mid.net>=0?'':'− ')+money(Math.abs(mid.net));
+}
+
+// Auto-update wing stakes when T or % change
+['T','wPctTotal'].forEach(id=>{
+  document.addEventListener('input', (e)=>{
+    if(e.target && e.target.id===id){
+      applyWingStakesToInputs();
+    }
+  });
+});
+
+window.onload = function(){
+  autoWings();
+  calcular(false);
+  calcular(true);
+};
+</script>
+</body>
+</html>
